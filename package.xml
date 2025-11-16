@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<package format="2">
+    <name>pointcloud_to_laserscan</name>
+    <version>1.6.0</version>
+    <description>
+        Converts a 3D Point Cloud into a 2D laser scan. This is useful for making devices like the Kinect appear like a laser scanner for 2D-based algorithms (e.g. laser-based SLAM).
+        This package is a ROS 1 Noetic port based on the original work by Pau Bovbel et al., modified and maintained by Li Haolong.
+    </description>
+
+    <maintainer email="lihaolong.456@foxmail.com">Li Haolong</maintainer>
+
+    <!-- Original authors -->
+    <author>Pau Bovbel</author>
+    <author>Michel Hidalgo</author>
+    <author>Tully Foote</author>
+
+    <license>BSD</license>
+
+    <url type="website">http://ros.org/wiki/pointcloud_to_laserscan</url>
+    <url type="repository">https://github.com/along3456/pointcloud_to_laserscan</url>
+
+    <buildtool_depend>catkin</buildtool_depend>
+
+    <depend>roscpp</depend>
+    <depend>nodelet</depend>
+    <depend>sensor_msgs</depend>
+    <depend>tf2</depend>
+    <depend>tf2_ros</depend>
+    <depend>tf2_sensor_msgs</depend>
+    <depend>laser_geometry</depend>
+    <depend>message_filters</depend>
+
+    <export>
+        <nodelet plugin="${prefix}/nodelets.xml" />
+    </export>
+</package>

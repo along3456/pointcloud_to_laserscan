@@ -1,0 +1,62 @@
+<!--
+  Sample launch file for laserscan_to_pointcloud
+  
+  This launch file demonstrates how to use the laserscan_to_pointcloud nodelet
+  to convert 2D laser scans into 3D point clouds for visualization or further processing.
+  
+  示例启动文件：激光扫描转点云
+  演示如何使用 laserscan_to_pointcloud nodelet 将 2D 激光扫描转换为 3D 点云
+-->
+<launch>
+  <!-- 定义参数 -->
+  <arg name="scanner" default="scanner" doc="Namespace for scanner topics"/>
+  <arg name="use_manager" default="true" doc="Use nodelet manager for zero-copy communication"/>
+  
+  <!-- 发布静态坐标变换：map -> laser -->
+  <node pkg="tf2_ros" type="static_transform_publisher" name="static_tf_pub"
+        args="0 0 0 0 0 0 map laser"/>
+  
+  <!-- 这里假设您已经有一个激光雷达发布 scan_in 话题 -->
+  <!-- 如果需要测试，可以使用 rosbag play 或其他激光雷达驱动 -->
+  
+  <!-- 选择1: 使用 Nodelet Manager（推荐，零拷贝） -->
+  <group if="$(arg use_manager)">
+    <!-- 启动 nodelet manager -->
+    <node pkg="nodelet" type="nodelet" name="pcl_manager" 
+          args="manager" output="screen"/>
+    
+    <!-- 加载 LaserScanToPointCloud nodelet -->
+    <node pkg="nodelet" type="nodelet" name="laserscan_to_pointcloud"
+          args="load pointcloud_to_laserscan/LaserScanToPointCloudNodelet pcl_manager"
+          output="screen">
+      <!-- 话题重映射 -->
+      <remap from="scan_in" to="$(arg scanner)/scan"/>
+      <remap from="cloud" to="$(arg scanner)/cloud"/>
+      
+      <!-- 参数配置 -->
+      <param name="target_frame" value=""/>  <!-- 留空表示使用激光扫描的原始坐标系 -->
+      <param name="transform_tolerance" value="0.01"/>
+      <param name="queue_size" value="10"/>
+    </node>
+  </group>
+  
+  <!-- 选择2: 使用独立节点（不使用 nodelet manager，数据会拷贝） -->
+  <group unless="$(arg use_manager)">
+    <node pkg="pointcloud_to_laserscan" type="laserscan_to_pointcloud_node"
+          name="laserscan_to_pointcloud" output="screen">
+      <!-- 话题重映射 -->
+      <remap from="scan_in" to="$(arg scanner)/scan"/>
+      <remap from="cloud" to="$(arg scanner)/cloud"/>
+      
+      <!-- 参数配置 -->
+      <param name="target_frame" value=""/>
+      <param name="transform_tolerance" value="0.01"/>
+      <param name="queue_size" value="10"/>
+    </node>
+  </group>
+  
+  <!-- 可选：启动 rviz 可视化点云 -->
+  <!-- <node name="rviz" pkg="rviz" type="rviz"/> -->
+  
+</launch>
+

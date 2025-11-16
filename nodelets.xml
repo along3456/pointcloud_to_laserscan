@@ -1,0 +1,28 @@
+<!--
+  ROS 1 Nodelet 插件描述文件
+  定义了两个可加载的 nodelet 类
+-->
+<library path="lib/libpointcloud_to_laserscan">
+  <class name="pointcloud_to_laserscan/PointCloudToLaserScanNodelet" 
+         type="pointcloud_to_laserscan::PointCloudToLaserScanNodelet" 
+         base_class_type="nodelet::Nodelet">
+    <description>
+      将 3D 点云（sensor_msgs/PointCloud2）投影转换为 2D 激光扫描（sensor_msgs/LaserScan）。
+      这对于使用深度相机（如 Kinect、RealSense）模拟激光雷达进行 2D SLAM 和导航非常有用。
+      使用 nodelet 可实现零拷贝数据传输，大幅提升性能。
+    </description>
+  </class>
+</library>
+
+<library path="lib/liblaserscan_to_pointcloud">
+  <class name="pointcloud_to_laserscan/LaserScanToPointCloudNodelet" 
+         type="pointcloud_to_laserscan::LaserScanToPointCloudNodelet" 
+         base_class_type="nodelet::Nodelet">
+    <description>
+      将 2D 激光扫描（sensor_msgs/LaserScan）转换为 3D 点云（sensor_msgs/PointCloud2）。
+      可用于可视化或需要 3D 表示的算法。
+      使用 nodelet 可实现零拷贝数据传输，大幅提升性能。
+    </description>
+  </class>
+</library>
+

@@ -1,0 +1,104 @@
+<launch>
+  <!-- 是否使用仿真时间 -->
+  <arg name="use_sim_time" default="true"/>
+  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
+
+  <!-- ====================== 地面分割（Patchwork++）====================== -->
+  <!-- Patchwork++ 输入点云话题（通常是 FAST-LIO 的 /cloud_registered_body_1） -->
+  <arg name="input_cloud_topic" default="/cloud_registered_body_1"/>
+
+  <!-- 地面分割：Patchwork++ -->
+  <node name="ground_segmentation" pkg="patchworkpp" type="demo" output="screen">
+    <!-- 从本包的 config 目录加载 Mid-360 配置 -->
+    <rosparam command="load" file="$(find pointcloud_to_laserscan)/config/params_mid360.yaml" />
+    <param name="cloud_topic" value="$(arg input_cloud_topic)"/>
+  </node>
+  <!-- =================================================================== -->
+
+  <!-- 参数配置：pointcloud_to_laserscan -->
+  <arg name="use_manager" default="true"/>  <!-- true: 使用nodelet零拷贝，false为独立节点 -->
+  <arg name="cloud_topic" default="/ground_segmentation/nonground"/>  <!-- 输入点云话题名 -->
+  <arg name="scan_topic" default="/scan"/>  <!-- 输出激光扫描话题名 -->
+  <arg name="target_frame" default="body"/>  <!-- 激光扫描目标坐标系 -->
+
+  <!-- 高度过滤 -->
+  <arg name="min_height" default="-1.15"/>  <!-- 点云最低高度过滤，单位米 -->
+  <arg name="max_height" default="-0.1"/>   <!-- 点云最高高度过滤，单位米 -->
+
+  <!-- 角度范围（360度全角） -->
+  <arg name="angle_min" default="-3.14159"/>    <!-- 激光扫描起始角度，单位弧度 -->
+  <arg name="angle_max" default="3.14159"/>     <!-- 激光扫描结束角度，单位弧度 -->
+  <arg name="angle_increment" default="0.00872"/>  <!-- 激光扫描角度分辨率，单位弧度 -->
+
+  <!-- 距离范围 -->
+  <arg name="range_min" default="0.2"/>   <!-- 激光扫描最小距离，单位米 -->
+  <arg name="range_max" default="20.0"/>  <!-- 激光扫描最大距离，单位米 -->
+
+  <!-- 其他参数 -->
+  <arg name="scan_time" default="0.1"/>               <!-- 激光扫描周期，单位秒 -->
+  <arg name="transform_tolerance" default="0.01"/>    <!-- 坐标变换容忍时间，单位秒 -->
+  <arg name="use_inf" default="false"/>               <!-- 是否用inf表示无效距离 -->
+  <arg name="queue_size" default="10"/>               <!-- ROS消息队列长度，影响延迟与丢包 -->
+
+  <!-- 稀疏点过滤参数（可选，用于去除孤立噪声点） -->
+  <arg name="enable_sparse_filter" default="true"/>             <!-- 是否启用稀疏点过滤 -->
+  <arg name="sparse_filter_window" default="10"/>               <!-- 邻居检测窗口大小（检查左右各N个点） -->
+  <arg name="sparse_filter_min_neighbors" default="2"/>         <!-- 最小有效邻居数 -->
+  <arg name="sparse_filter_max_range_diff" default="0.1"/>      <!-- 最大距离差异（米） -->
+
+  <!-- 可选：RViz 可视化 -->
+  <node name="$(anon rviz)" pkg="rviz" type="rviz" args="-d $(find pointcloud_to_laserscan)/config/demo.rviz"/>
+
+  <!-- 方式1：Nodelet（零拷贝，推荐） -->
+  <group if="$(arg use_manager)">
+    <node pkg="nodelet" type="nodelet" name="pcl_manager" args="manager" output="screen"/>
+
+    <node pkg="nodelet" type="nodelet" name="pointcloud_to_laserscan"
+          args="load pointcloud_to_laserscan/PointCloudToLaserScanNodelet pcl_manager" output="screen">
+      <remap from="cloud_in" to="$(arg cloud_topic)"/>
+      <remap from="scan" to="$(arg scan_topic)"/>
+      <param name="target_frame" value="$(arg target_frame)"/>
+      <param name="transform_tolerance" value="$(arg transform_tolerance)"/>
+      <param name="min_height" value="$(arg min_height)"/>
+      <param name="max_height" value="$(arg max_height)"/>
+      <param name="angle_min" value="$(arg angle_min)"/>
+      <param name="angle_max" value="$(arg angle_max)"/>
+      <param name="angle_increment" value="$(arg angle_increment)"/>
+      <param name="scan_time" value="$(arg scan_time)"/>
+      <param name="range_min" value="$(arg range_min)"/>
+      <param name="range_max" value="$(arg range_max)"/>
+      <param name="use_inf" value="$(arg use_inf)"/>
+      <param name="queue_size" value="$(arg queue_size)"/>
+      <param name="enable_sparse_filter" value="$(arg enable_sparse_filter)"/>
+      <param name="sparse_filter_window" value="$(arg sparse_filter_window)"/>
+      <param name="sparse_filter_min_neighbors" value="$(arg sparse_filter_min_neighbors)"/>
+      <param name="sparse_filter_max_range_diff" value="$(arg sparse_filter_max_range_diff)"/>
+    </node>
+  </group>
+
+  <!-- 方式2：独立节点（use_manager:=false时使用） -->
+  <group unless="$(arg use_manager)">
+    <node pkg="pointcloud_to_laserscan" type="pointcloud_to_laserscan_node"
+          name="pointcloud_to_laserscan" output="screen">
+      <remap from="cloud_in" to="$(arg cloud_topic)"/>
+      <remap from="scan" to="$(arg scan_topic)"/>
+      <param name="target_frame" value="$(arg target_frame)"/>
+      <param name="transform_tolerance" value="$(arg transform_tolerance)"/>
+      <param name="min_height" value="$(arg min_height)"/>
+      <param name="max_height" value="$(arg max_height)"/>
+      <param name="angle_min" value="$(arg angle_min)"/>
+      <param name="angle_max" value="$(arg angle_max)"/>
+      <param name="angle_increment" value="$(arg angle_increment)"/>
+      <param name="scan_time" value="$(arg scan_time)"/>
+      <param name="range_min" value="$(arg range_min)"/>
+      <param name="range_max" value="$(arg range_max)"/>
+      <param name="use_inf" value="$(arg use_inf)"/>
+      <param name="queue_size" value="$(arg queue_size)"/>
+      <param name="enable_sparse_filter" value="$(arg enable_sparse_filter)"/>
+      <param name="sparse_filter_window" value="$(arg sparse_filter_window)"/>
+      <param name="sparse_filter_min_neighbors" value="$(arg sparse_filter_min_neighbors)"/>
+      <param name="sparse_filter_max_range_diff" value="$(arg sparse_filter_max_range_diff)"/>
+    </node>
+  </group>
+
+</launch>
